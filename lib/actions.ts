@@ -11,29 +11,45 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 
+/** Erro com mensagem escrita por nós, segura para mostrar na tela. */
+class PublicError extends Error {}
+
 function db() {
-  const url = process.env.DATABASE_URL?.trim();
+  // Tolera o valor colado como linha de .env (DATABASE_URL="...").
+  const url = process.env.DATABASE_URL?.trim()
+    .replace(/^DATABASE_URL\s*=\s*/, "")
+    .replace(/^["']|["']$/g, "");
   if (!url) {
-    throw new Error(
+    throw new PublicError(
       "Banco de dados não configurado: defina a variável DATABASE_URL (no .env.local ou nas configurações da Vercel)."
     );
   }
   return neon(url);
 }
 
-/** Executa a operação e converte qualquer falha num erro legível. */
+/**
+ * Executa a operação e converte qualquer falha num erro para a tela.
+ * Erros do driver/banco podem conter a connection string (com senha), então
+ * só as mensagens escritas por nós (PublicError) vão para o navegador; o
+ * detalhe completo fica no log do servidor.
+ */
 async function run<T>(fn: () => Promise<T>): Promise<Result<T>> {
   try {
     return { ok: true, data: await fn() };
   } catch (err) {
     console.error(err);
-    const message = err instanceof Error ? err.message : String(err);
-    return { ok: false, error: message || "Erro desconhecido ao acessar o banco." };
+    if (err instanceof PublicError) return { ok: false, error: err.message };
+    const code = (err as { code?: unknown })?.code;
+    const suffix = typeof code === "string" && /^[0-9A-Z]{5}$/.test(code) ? ` (código ${code})` : "";
+    return {
+      ok: false,
+      error: `Não foi possível acessar o banco de dados${suffix}. Detalhes no log do servidor.`,
+    };
   }
 }
 
 function assert(condition: boolean, message: string): asserts condition {
-  if (!condition) throw new Error(message);
+  if (!condition) throw new PublicError(message);
 }
 
 function checkService(name: string, dailyValue: number, color: string) {
