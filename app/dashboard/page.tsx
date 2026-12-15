@@ -2,9 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import MonthSwitcher from "@/components/MonthSwitcher";
-import ConfigNotice from "@/components/ConfigNotice";
 import ErrorNotice from "@/components/ErrorNotice";
-import { isSupabaseConfigured } from "@/lib/supabase";
 import {
   Service,
   Entry,
@@ -47,7 +45,7 @@ export default function DashboardPage() {
   }, [year, month]);
 
   useEffect(() => {
-    if (isSupabaseConfigured) load();
+    load();
   }, [load]);
 
   const perService = services.map((s) => {
@@ -59,8 +57,6 @@ export default function DashboardPage() {
   const total = perService.reduce((sum, r) => sum + r.subtotal, 0);
   const numPeople = settings?.num_people ?? 4;
   const perPerson = numPeople > 0 ? total / numPeople : total;
-
-  if (!isSupabaseConfigured) return <ConfigNotice />;
 
   return (
     <div className="flex flex-col gap-4">

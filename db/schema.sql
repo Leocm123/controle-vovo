@@ -1,6 +1,6 @@
 -- ============================================================
--- Controle Vovô — esquema do banco de dados (Supabase / Postgres)
--- Rode este arquivo no SQL Editor do Supabase (uma única vez).
+-- Controle Vovô — esquema do banco de dados (Neon / Postgres)
+-- Rode este arquivo no SQL Editor do Neon (uma única vez).
 -- ============================================================
 
 -- Serviços (editáveis: nome + valor por dia + cor)
@@ -34,27 +34,14 @@ insert into app_settings (id, num_people)
   values (1, 4)
   on conflict (id) do nothing;
 
+-- Serviços de exemplo: só entram se a tabela estiver vazia (pule esta parte
+-- se for importar os dados antigos do Supabase).
 insert into services (name, daily_value, color)
-  values
+  select * from (values
     ('Cuidadora', 0, '#2563eb'),
     ('Fisioterapia', 0, '#16a34a')
-  on conflict do nothing;
+  ) as v(name, daily_value, color)
+  where not exists (select 1 from services);
 
--- ------------------------------------------------------------
--- RLS permissiva (o app não tem login; acesso via anon key).
--- Se um dia quiser adicionar autenticação, ajuste estas políticas.
--- ------------------------------------------------------------
-alter table services enable row level security;
-alter table service_entries enable row level security;
-alter table app_settings enable row level security;
-
-drop policy if exists "public all" on services;
-drop policy if exists "public all" on service_entries;
-drop policy if exists "public all" on app_settings;
-
-create policy "public all" on services
-  for all using (true) with check (true);
-create policy "public all" on service_entries
-  for all using (true) with check (true);
-create policy "public all" on app_settings
-  for all using (true) with check (true);
+-- O acesso ao banco é feito só pelo servidor (Server Actions do Next.js),
+-- com a DATABASE_URL, então não há políticas de RLS como no Supabase.

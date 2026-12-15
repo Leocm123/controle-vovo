@@ -1,131 +1,41 @@
-import { supabase } from "./supabase";
-import { monthRange } from "./format";
+// Funções usadas pelas telas. Chamam as Server Actions (lib/actions.ts) e
+// transformam um resultado com erro numa Error, como as telas esperam.
 
-/** Converte o erro do Supabase (que imprime como {}) numa Error legível. */
-function asError(error: {
-  message?: string;
-  details?: string;
-  hint?: string;
-  code?: string;
-}): Error {
-  const parts = [error?.message, error?.details, error?.hint, error?.code].filter(
-    Boolean
-  );
-  return new Error(parts.join(" — ") || "Erro desconhecido ao acessar o banco.");
+import * as actions from "./actions";
+import type { Entry, Result, Service, Settings } from "./types";
+
+export type { Entry, Service, Settings };
+
+async function unwrap<T>(promise: Promise<Result<T>>): Promise<T> {
+  const result = await promise;
+  if (!result.ok) throw new Error(result.error);
+  return result.data;
 }
 
-export type Service = {
-  id: string;
-  name: string;
-  daily_value: number;
-  color: string;
-  active: boolean;
-  created_at: string;
-};
+export const getServices = () => unwrap(actions.getServices());
 
-export type Entry = {
-  id: string;
-  service_id: string;
-  entry_date: string; // "YYYY-MM-DD"
-  created_at: string;
-};
+export const getMonthEntries = (year: number, month: number) =>
+  unwrap(actions.getMonthEntries(year, month));
 
-export type Settings = {
-  id: number;
-  num_people: number;
-};
-
-/** Lista os serviços ativos, em ordem de criação. */
-export async function getServices(): Promise<Service[]> {
-  const { data, error } = await supabase
-    .from("services")
-    .select("*")
-    .eq("active", true)
-    .order("created_at", { ascending: true });
-  if (error) throw asError(error);
-  return (data ?? []) as Service[];
-}
-
-/** Registros de serviços prestados dentro de um mês. `month` é 0-11. */
-export async function getMonthEntries(year: number, month: number): Promise<Entry[]> {
-  const { start, end } = monthRange(year, month);
-  const { data, error } = await supabase
-    .from("service_entries")
-    .select("*")
-    .gte("entry_date", start)
-    .lte("entry_date", end);
-  if (error) throw asError(error);
-  return (data ?? []) as Entry[];
-}
-
-/** Marca ou desmarca um serviço num dia. */
-export async function toggleEntry(
+export const toggleEntry = (
   serviceId: string,
   entryDate: string,
   currentlyPresent: boolean
-): Promise<void> {
-  if (currentlyPresent) {
-    const { error } = await supabase
-      .from("service_entries")
-      .delete()
-      .match({ service_id: serviceId, entry_date: entryDate });
-    if (error) throw asError(error);
-  } else {
-    const { error } = await supabase
-      .from("service_entries")
-      .insert({ service_id: serviceId, entry_date: entryDate });
-    if (error) throw asError(error);
-  }
-}
+) => unwrap(actions.toggleEntry(serviceId, entryDate, currentlyPresent));
 
-/** Configurações gerais (linha única, id = 1). */
-export async function getSettings(): Promise<Settings> {
-  const { data, error } = await supabase
-    .from("app_settings")
-    .select("*")
-    .eq("id", 1)
-    .single();
-  if (error) throw asError(error);
-  return data as Settings;
-}
+export const getSettings = () => unwrap(actions.getSettings());
 
-/** Atualiza o número de pessoas que dividem o custo. */
-export async function updateNumPeople(numPeople: number): Promise<void> {
-  const { error } = await supabase
-    .from("app_settings")
-    .update({ num_people: numPeople })
-    .eq("id", 1);
-  if (error) throw asError(error);
-}
+export const updateNumPeople = (numPeople: number) =>
+  unwrap(actions.updateNumPeople(numPeople));
 
-/** Cria um novo serviço. */
-export async function createService(
-  name: string,
-  dailyValue: number,
-  color: string
-): Promise<void> {
-  const { error } = await supabase
-    .from("services")
-    .insert({ name, daily_value: dailyValue, color });
-  if (error) throw asError(error);
-}
+export const createService = (name: string, dailyValue: number, color: string) =>
+  unwrap(actions.createService(name, dailyValue, color));
 
-/** Atualiza nome, valor e cor de um serviço. */
-export async function updateService(
+export const updateService = (
   id: string,
   name: string,
   dailyValue: number,
   color: string
-): Promise<void> {
-  const { error } = await supabase
-    .from("services")
-    .update({ name, daily_value: dailyValue, color })
-    .eq("id", id);
-  if (error) throw asError(error);
-}
+) => unwrap(actions.updateService(id, name, dailyValue, color));
 
-/** Remove um serviço (e seus registros, via cascade). */
-export async function deleteService(id: string): Promise<void> {
-  const { error } = await supabase.from("services").delete().eq("id", id);
-  if (error) throw asError(error);
-}
+export const deleteService = (id: string) => unwrap(actions.deleteService(id));

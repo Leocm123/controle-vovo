@@ -7,8 +7,9 @@ export default function ErrorNotice({ message }: { message: string }) {
       <p className="text-lg font-semibold">Ocorreu um erro ao acessar o banco</p>
       <p className="mt-2 break-words text-base">{message}</p>
       <p className="mt-3 text-sm text-red-700">
-        Dica: verifique se você rodou o <code>schema.sql</code> no SQL Editor do
-        Supabase e se a URL/chave no <code>.env.local</code> estão corretas.
+        Dica: verifique se você rodou o <code>db/schema.sql</code> no SQL Editor
+        do Neon e se a <code>DATABASE_URL</code> (no <code>.env.local</code> ou na
+        Vercel) está correta.
       </p>
     </div>
   );

@@ -3,9 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import MonthSwitcher from "@/components/MonthSwitcher";
 import Calendar from "@/components/Calendar";
-import ConfigNotice from "@/components/ConfigNotice";
 import ErrorNotice from "@/components/ErrorNotice";
-import { isSupabaseConfigured } from "@/lib/supabase";
 import {
   Service,
   Entry,
@@ -51,7 +49,7 @@ export default function AgendaPage() {
   }, [year, month]);
 
   useEffect(() => {
-    if (isSupabaseConfigured) load();
+    load();
   }, [load]);
 
   function isPresent(serviceId: string, date: string): boolean {
@@ -87,8 +85,6 @@ export default function AgendaPage() {
     const dias = entries.filter((e) => e.service_id === s.id).length;
     return sum + dias * Number(s.daily_value);
   }, 0);
-
-  if (!isSupabaseConfigured) return <ConfigNotice />;
 
   return (
     <div className="flex flex-col gap-4">

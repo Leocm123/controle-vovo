@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import ConfigNotice from "@/components/ConfigNotice";
 import ErrorNotice from "@/components/ErrorNotice";
-import { isSupabaseConfigured } from "@/lib/supabase";
 import {
   getServices,
   getSettings,
@@ -56,7 +54,7 @@ export default function ConfiguracoesPage() {
   }
 
   useEffect(() => {
-    if (isSupabaseConfigured) load();
+    load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -113,8 +111,6 @@ export default function ConfiguracoesPage() {
       setSaving(false);
     }
   }
-
-  if (!isSupabaseConfigured) return <ConfigNotice />;
 
   return (
     <div className="flex flex-col gap-5">
