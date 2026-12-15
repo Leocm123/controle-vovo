@@ -1,11 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
+import { Atkinson_Hyperlegible, Fraunces } from "next/font/google";
 import "./globals.css";
+import AppHeader from "@/components/AppHeader";
 import BottomNav from "@/components/BottomNav";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Atkinson Hyperlegible foi desenhada para leitura fácil por quem enxerga pouco.
+const atkinson = Atkinson_Hyperlegible({
+  variable: "--font-atkinson",
   subsets: ["latin"],
+  weight: ["400", "700"],
+  display: "swap",
+});
+
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
+  subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -14,7 +24,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1d4ed8",
+  themeColor: "#f6f0e4",
   width: "device-width",
   initialScale: 1,
 };
@@ -25,16 +35,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className={`${geistSans.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">
-        <header className="bg-primary text-white shadow-md">
-          <div className="mx-auto max-w-2xl px-4 py-4">
-            <h1 className="text-2xl font-bold tracking-tight">Controle Vovô</h1>
-          </div>
-        </header>
+    <html
+      lang="pt-BR"
+      className={`${atkinson.variable} ${fraunces.variable} h-full antialiased`}
+    >
+      <body className="flex min-h-full flex-col">
+        <AppHeader />
 
-        {/* pb-28 garante espaço para a navegação fixa inferior */}
-        <main className="flex-1 mx-auto w-full max-w-2xl px-4 py-5 pb-28">
+        {/* pb-32 garante espaço para a navegação fixa inferior */}
+        <main className="mx-auto w-full max-w-2xl flex-1 px-5 pb-32 pt-3.5">
           {children}
         </main>
 

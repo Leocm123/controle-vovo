@@ -1,7 +1,8 @@
 "use client";
 
+import ServiceChip from "./ServiceChip";
 import { Service, Entry } from "@/lib/queries";
-import { WEEKDAYS, daysInMonth, firstWeekday, dateStr } from "@/lib/format";
+import { WEEKDAYS, daysInMonth, firstWeekday, dateStr, todayStr } from "@/lib/format";
 
 type Props = {
   year: number;
@@ -14,6 +15,7 @@ type Props = {
 export default function Calendar({ year, month, services, entries, onDayClick }: Props) {
   const total = daysInMonth(year, month);
   const offset = firstWeekday(year, month);
+  const today = todayStr();
 
   const cells: (number | null)[] = [];
   for (let i = 0; i < offset; i++) cells.push(null);
@@ -26,10 +28,10 @@ export default function Calendar({ year, month, services, entries, onDayClick }:
   }
 
   return (
-    <div className="rounded-2xl bg-surface p-2 shadow-sm">
+    <div className="rounded-[18px] border border-border bg-surface px-2 pb-2 pt-2.5">
       <div className="mb-1 grid grid-cols-7">
         {WEEKDAYS.map((w) => (
-          <div key={w} className="py-1 text-center text-sm font-semibold text-muted">
+          <div key={w} className="pb-1.5 pt-0.5 text-center text-[0.8125rem] font-bold text-muted">
             {w}
           </div>
         ))}
@@ -40,23 +42,22 @@ export default function Calendar({ year, month, services, entries, onDayClick }:
           if (d === null) return <div key={`empty-${i}`} />;
           const date = dateStr(year, month, d);
           const active = servicesOn(date);
+          const isToday = date === today;
+          const names = active.map((s) => s.name).join(" e ");
           return (
             <button
               key={date}
               type="button"
               onClick={() => onDayClick(date)}
-              aria-label={`Dia ${d}${active.length ? `, ${active.length} serviço(s)` : ""}`}
-              className="flex min-h-[64px] flex-col items-center gap-1 rounded-xl border border-border p-1 active:bg-slate-100"
+              aria-label={`Dia ${d}${isToday ? ", hoje" : ""}${names ? `: ${names}` : ""}`}
+              className={`flex h-[68px] flex-col items-center gap-1 rounded-xl border-2 pt-1 active:brightness-95 ${
+                active.length ? "bg-tint" : "bg-surface"
+              } ${isToday ? "border-foreground" : "border-transparent"}`}
             >
-              <span className="text-base font-semibold">{d}</span>
-              <span className="flex flex-wrap justify-center gap-1">
+              <span className="text-[1.1875rem] font-bold leading-none">{d}</span>
+              <span className="flex flex-wrap justify-center gap-[3px]">
                 {active.map((s) => (
-                  <span
-                    key={s.id}
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: s.color }}
-                    title={s.name}
-                  />
+                  <ServiceChip key={s.id} name={s.name} color={s.color} size="sm" />
                 ))}
               </span>
             </button>

@@ -1,33 +1,37 @@
 @import "tailwindcss";
 
-/* Tema claro, alto contraste e fontes grandes — pensado para pessoas de idade. */
+/*
+ * Visual "Caderneta": tons de papel, tinta escura e cores quentes.
+ * Tamanhos em rem para respeitar o tamanho de letra escolhido no celular.
+ */
 :root {
-  --background: #f1f5f9;
-  --surface: #ffffff;
-  --foreground: #0f172a;
-  --muted: #475569;
-  --border: #cbd5e1;
-  --primary: #1d4ed8;
+  --background: #f6f0e4;
+  --surface: #fffdf8;
+  --tint: #f6eedf;
+  --foreground: #2b2620;
+  --muted: #6b6257;
+  --border: #e4d9c5;
+  --border-strong: #cdbfa6;
+  --primary: #b9512a;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-tint: var(--tint);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-primary: var(--primary);
-  --font-sans: var(--font-geist-sans);
-}
-
-html {
-  font-size: 18px; /* base grande para leitura fácil */
+  --font-sans: var(--font-atkinson);
+  --font-serif: var(--font-fraunces);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, Arial, sans-serif;
+  font-family: var(--font-atkinson), system-ui, Arial, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -35,4 +39,9 @@ body {
 button,
 a {
   touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid var(--foreground);
+  outline-offset: 2px;
 }

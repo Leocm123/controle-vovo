@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import ErrorNotice from "@/components/ErrorNotice";
+import ServiceChip from "@/components/ServiceChip";
 import {
   getServices,
   getSettings,
@@ -10,6 +11,7 @@ import {
   deleteService,
   updateNumPeople,
 } from "@/lib/queries";
+import { SERVICE_COLORS, nextFreeColor } from "@/lib/palette";
 
 type EditableService = {
   key: string;
@@ -18,6 +20,10 @@ type EditableService = {
   daily_value: string; // string para facilitar a edição no input
   color: string;
 };
+
+const INPUT =
+  "mt-1.5 w-full rounded-xl border-[1.5px] border-border-strong bg-white p-3 text-[1.125rem] text-foreground";
+const LABEL = "block text-[0.9375rem] font-bold text-muted";
 
 export default function ConfiguracoesPage() {
   const keyCounter = useRef(0);
@@ -68,7 +74,12 @@ export default function ConfiguracoesPage() {
   function addService() {
     setServices((prev) => [
       ...prev,
-      { key: nextKey(), name: "", daily_value: "0", color: "#7c3aed" },
+      {
+        key: nextKey(),
+        name: "",
+        daily_value: "0",
+        color: nextFreeColor(prev.map((s) => s.color)),
+      },
     ]);
     setSaved(false);
   }
@@ -113,74 +124,112 @@ export default function ConfiguracoesPage() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <h2 className="text-xl font-bold">Serviços e valores</h2>
+    <div className="flex flex-col gap-4">
+      <h2 className="font-serif text-[1.5rem] font-semibold">Serviços e valores</h2>
 
       {error && <ErrorNotice message={error} />}
 
       {loading ? (
-        <p className="py-10 text-center text-muted">Carregando…</p>
+        <p className="py-16 text-center text-muted">Carregando…</p>
       ) : (
         <>
-          <div className="flex flex-col gap-4">
-            {services.map((s) => (
-              <div key={s.key} className="rounded-2xl bg-surface p-4 shadow-sm">
-                <label className="block text-sm font-medium text-muted">
-                  Nome do serviço
-                </label>
-                <div className="mt-1 flex items-center gap-2">
+          <div className="flex flex-col gap-3.5">
+            {services.map((s) => {
+              // Mantém a cor atual visível mesmo que não seja da paleta.
+              const colors = SERVICE_COLORS.some((c) => c.value === s.color.toLowerCase())
+                ? SERVICE_COLORS
+                : [...SERVICE_COLORS, { value: s.color, name: "Cor atual" }];
+              return (
+                <div key={s.key} className="rounded-[18px] border border-border bg-surface p-4">
+                  <div className="mb-3 flex items-center gap-3">
+                    <ServiceChip name={s.name || "?"} color={s.color} size="lg" />
+                    <span className="font-serif text-[1.25rem] font-semibold">
+                      {s.name.trim() || "Novo serviço"}
+                    </span>
+                  </div>
+
+                  <label className={LABEL} htmlFor={`nome-${s.key}`}>
+                    Nome do serviço
+                  </label>
                   <input
-                    type="color"
-                    value={s.color}
-                    onChange={(e) => updateField(s.key, "color", e.target.value)}
-                    aria-label="Cor do serviço"
-                    className="h-11 w-11 shrink-0 rounded-lg border border-border"
-                  />
-                  <input
+                    id={`nome-${s.key}`}
                     type="text"
                     value={s.name}
                     onChange={(e) => updateField(s.key, "name", e.target.value)}
                     placeholder="Ex: Cuidadora"
-                    className="w-full rounded-lg border border-border p-3 text-lg"
+                    className={INPUT}
                   />
+
+                  <label className={`${LABEL} mt-3.5`} htmlFor={`valor-${s.key}`}>
+                    Valor por dia (R$)
+                  </label>
+                  <input
+                    id={`valor-${s.key}`}
+                    type="text"
+                    inputMode="decimal"
+                    value={s.daily_value}
+                    onChange={(e) => updateField(s.key, "daily_value", e.target.value)}
+                    placeholder="0,00"
+                    className={INPUT}
+                  />
+
+                  <p className={`${LABEL} mt-3.5`} id={`cor-${s.key}`}>
+                    Cor
+                  </p>
+                  <div role="group" aria-labelledby={`cor-${s.key}`} className="mt-2 flex flex-wrap gap-2.5">
+                    {colors.map((c) => {
+                      const selected = c.value.toLowerCase() === s.color.toLowerCase();
+                      return (
+                        <button
+                          key={c.value}
+                          type="button"
+                          aria-label={c.name}
+                          aria-pressed={selected}
+                          onClick={() => updateField(s.key, "color", c.value)}
+                          className={`flex h-11 w-11 items-center justify-center rounded-full ${
+                            selected ? "ring-[3px] ring-foreground ring-offset-2 ring-offset-surface" : ""
+                          }`}
+                          style={{ backgroundColor: c.value }}
+                        >
+                          {selected && (
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M5 12.5l4.5 4.5L19 7.5" />
+                            </svg>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => removeService(s)}
+                    className="mt-4 flex min-h-11 items-center gap-2 text-base font-bold text-[#9b2c1f]"
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                    </svg>
+                    Remover serviço
+                  </button>
                 </div>
-
-                <label className="mt-3 block text-sm font-medium text-muted">
-                  Valor por dia (R$)
-                </label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={s.daily_value}
-                  onChange={(e) => updateField(s.key, "daily_value", e.target.value)}
-                  placeholder="0,00"
-                  className="mt-1 w-full rounded-lg border border-border p-3 text-lg"
-                />
-
-                <button
-                  type="button"
-                  onClick={() => removeService(s)}
-                  className="mt-3 text-base font-medium text-red-600"
-                >
-                  Remover serviço
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <button
             type="button"
             onClick={addService}
-            className="rounded-2xl border-2 border-dashed border-border p-4 text-lg font-medium text-primary"
+            className="rounded-[18px] border-2 border-dashed border-border-strong p-4 text-[1.125rem] font-bold text-primary active:bg-tint"
           >
             + Adicionar serviço
           </button>
 
-          <div className="rounded-2xl bg-surface p-4 shadow-sm">
-            <label className="block text-lg font-semibold">
+          <div className="rounded-[18px] border border-border bg-surface p-4">
+            <label className="block font-serif text-[1.25rem] font-semibold" htmlFor="num-pessoas">
               Dividir o custo entre quantas pessoas?
             </label>
             <input
+              id="num-pessoas"
               type="number"
               min={1}
               inputMode="numeric"
@@ -189,7 +238,7 @@ export default function ConfiguracoesPage() {
                 setNumPeople(e.target.value);
                 setSaved(false);
               }}
-              className="mt-2 w-full rounded-lg border border-border p-3 text-lg"
+              className={INPUT}
             />
           </div>
 
@@ -197,14 +246,18 @@ export default function ConfiguracoesPage() {
             type="button"
             onClick={save}
             disabled={saving}
-            className="rounded-2xl bg-primary p-4 text-xl font-bold text-white shadow-md disabled:opacity-60"
+            className="h-14 rounded-[14px] bg-primary text-[1.25rem] font-bold text-white disabled:opacity-60"
           >
             {saving ? "Salvando…" : "Salvar alterações"}
           </button>
 
           {saved && (
-            <p className="text-center text-lg font-medium text-green-700">
-              ✓ Alterações salvas!
+            <p role="status" className="flex items-center justify-center gap-2 text-[1.125rem] font-bold">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M7.5 12.5l3 3 6-6.5" />
+              </svg>
+              Alterações salvas
             </p>
           )}
         </>

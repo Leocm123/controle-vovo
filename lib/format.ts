@@ -18,9 +18,42 @@ const MONTHS = [
 // Abreviações dos dias da semana, começando no domingo.
 export const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
+const WEEKDAYS_LONG = [
+  "domingo",
+  "segunda-feira",
+  "terça-feira",
+  "quarta-feira",
+  "quinta-feira",
+  "sexta-feira",
+  "sábado",
+];
+
+/** Nome do mês por extenso. `month` é 0-11. */
+export function monthName(month: number): string {
+  return MONTHS[month];
+}
+
 /** Nome do mês por extenso + ano. `month` é 0-11. */
 export function monthLabel(year: number, month: number): string {
   return `${MONTHS[month]} de ${year}`;
+}
+
+/** "terça-feira, 15 de dezembro" a partir de "YYYY-MM-DD". */
+export function longDayLabel(date: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const weekday = WEEKDAYS_LONG[new Date(y, m - 1, d).getDay()];
+  return `${weekday}, ${d} de ${MONTHS[m - 1].toLowerCase()}`;
+}
+
+/** Data de hoje no formato "YYYY-MM-DD", no fuso do aparelho. */
+export function todayStr(): string {
+  const t = new Date();
+  return dateStr(t.getFullYear(), t.getMonth(), t.getDate());
+}
+
+/** "1 dia" / "5 dias". */
+export function plural(n: number, singular: string, pluralForm: string): string {
+  return `${n} ${n === 1 ? singular : pluralForm}`;
 }
 
 /** Formata um valor em Reais (BRL). */
