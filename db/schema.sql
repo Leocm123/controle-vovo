@@ -13,10 +13,12 @@ create table if not exists services (
   created_at timestamptz not null default now()
 );
 
--- Um registro = um dia em que um serviço foi prestado
+-- Um registro = um dia em que um serviço foi prestado.
+-- "on delete restrict": um serviço com dias marcados não pode ser apagado
+-- (o app só marca como active = false), para nunca perder o histórico.
 create table if not exists service_entries (
   id uuid primary key default gen_random_uuid(),
-  service_id uuid not null references services(id) on delete cascade,
+  service_id uuid not null references services(id) on delete restrict,
   entry_date date not null,
   created_at timestamptz not null default now(),
   unique (service_id, entry_date)

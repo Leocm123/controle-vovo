@@ -12,6 +12,7 @@ import {
   getServices,
   getMonthEntries,
   toggleEntry,
+  servicesForMonth,
 } from "@/lib/queries";
 import { formatBRL, longDayLabel, monthName } from "@/lib/format";
 
@@ -77,7 +78,15 @@ export default function AgendaPage() {
     }
   }
 
-  const totalParcial = services.reduce((sum, s) => {
+  // Inclui serviços que não são mais usados, se tiverem dias neste mês.
+  const monthServices = servicesForMonth(services, entries);
+
+  // No painel do dia: os serviços em uso e os antigos já marcados naquele dia.
+  const dayServices = selectedDate
+    ? services.filter((s) => s.active || isPresent(s.id, selectedDate))
+    : [];
+
+  const totalParcial = monthServices.reduce((sum, s) => {
     const dias = entries.filter((e) => e.service_id === s.id).length;
     return sum + dias * Number(s.daily_value);
   }, 0);
@@ -104,16 +113,16 @@ export default function AgendaPage() {
         <Calendar
           year={year}
           month={month}
-          services={services}
+          services={monthServices}
           entries={entries}
           onDayClick={setSelectedDate}
         />
       )}
 
       {/* Legenda das etiquetas */}
-      {services.length > 0 && (
+      {monthServices.length > 0 && (
         <div className="flex flex-wrap justify-center gap-x-[18px] gap-y-2 text-[0.9375rem]">
-          {services.map((s) => (
+          {monthServices.map((s) => (
             <span key={s.id} className="flex items-center gap-[7px]">
               <ServiceChip name={s.name} color={s.color} />
               {s.name}
@@ -162,7 +171,7 @@ export default function AgendaPage() {
             </div>
 
             <div className="flex flex-col gap-2.5">
-              {services.map((s) => (
+              {dayServices.map((s) => (
                 <ServiceToggle
                   key={s.id}
                   service={s}
@@ -170,7 +179,7 @@ export default function AgendaPage() {
                   onToggle={() => handleToggle(s, selectedDate)}
                 />
               ))}
-              {services.length === 0 && (
+              {dayServices.length === 0 && (
                 <p className="text-center text-muted">
                   Nenhum serviço cadastrado. Adicione em Ajustes.
                 </p>

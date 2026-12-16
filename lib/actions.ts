@@ -58,7 +58,10 @@ function checkService(name: string, dailyValue: number, color: string) {
   assert(COLOR_RE.test(color), "Cor inválida.");
 }
 
-/** Lista os serviços ativos, em ordem de criação. */
+/**
+ * Lista todos os serviços, em ordem de criação, inclusive os que não são mais
+ * usados (active = false): eles continuam aparecendo no histórico.
+ */
 export async function getServices(): Promise<Result<Service[]>> {
   return run(async () => {
     const sql = db();
@@ -66,7 +69,6 @@ export async function getServices(): Promise<Result<Service[]>> {
       select id, name, daily_value::float8 as daily_value, color, active,
              created_at::text as created_at
       from services
-      where active
       order by created_at asc`;
     return rows as Service[];
   });
@@ -169,12 +171,16 @@ export async function updateService(
   });
 }
 
-/** Remove um serviço (e seus registros, via cascade). */
-export async function deleteService(id: string): Promise<Result<null>> {
+/**
+ * Para de usar um serviço (ou volta a usar). Serviços nunca são apagados:
+ * os dias marcados fazem parte do histórico dos meses anteriores.
+ */
+export async function setServiceActive(id: string, active: boolean): Promise<Result<null>> {
   return run(async () => {
     assert(UUID_RE.test(id), "Serviço inválido.");
+    assert(typeof active === "boolean", "Valor inválido.");
     const sql = db();
-    await sql`delete from services where id = ${id}`;
+    await sql`update services set active = ${active} where id = ${id}`;
     return null;
   });
 }

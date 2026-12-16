@@ -38,4 +38,14 @@ export const updateService = (
   color: string
 ) => unwrap(actions.updateService(id, name, dailyValue, color));
 
-export const deleteService = (id: string) => unwrap(actions.deleteService(id));
+export const setServiceActive = (id: string, active: boolean) =>
+  unwrap(actions.setServiceActive(id, active));
+
+/**
+ * Serviços que aparecem num mês: os em uso e os que não são mais usados mas
+ * têm dias marcados naquele mês (para o histórico não sumir).
+ */
+export function servicesForMonth(services: Service[], entries: Entry[]): Service[] {
+  const withEntries = new Set(entries.map((e) => e.service_id));
+  return services.filter((s) => s.active || withEntries.has(s.id));
+}

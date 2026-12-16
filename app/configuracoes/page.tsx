@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import ErrorNotice from "@/components/ErrorNotice";
 import ServiceChip from "@/components/ServiceChip";
 import {
+  Service,
   getServices,
   getSettings,
   createService,
   updateService,
-  deleteService,
+  setServiceActive,
   updateNumPeople,
 } from "@/lib/queries";
 import { SERVICE_COLORS, nextFreeColor } from "@/lib/palette";
@@ -30,6 +31,7 @@ export default function ConfiguracoesPage() {
   const nextKey = () => `k${keyCounter.current++}`;
 
   const [services, setServices] = useState<EditableService[]>([]);
+  const [archived, setArchived] = useState<Service[]>([]);
   const [numPeople, setNumPeople] = useState("4");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -41,15 +43,8 @@ export default function ConfiguracoesPage() {
     setError(null);
     try {
       const [s, cfg] = await Promise.all([getServices(), getSettings()]);
-      setServices(
-        s.map((svc) => ({
-          key: nextKey(),
-          id: svc.id,
-          name: svc.name,
-          daily_value: String(svc.daily_value),
-          color: svc.color,
-        }))
-      );
+      setServices(s.filter((svc) => svc.active).map(toEditable));
+      setArchived(s.filter((svc) => !svc.active));
       setNumPeople(String(cfg.num_people));
     } catch (err) {
       console.error(err);
@@ -57,6 +52,16 @@ export default function ConfiguracoesPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  function toEditable(svc: Service): EditableService {
+    return {
+      key: nextKey(),
+      id: svc.id,
+      name: svc.name,
+      daily_value: String(svc.daily_value),
+      color: svc.color,
+    };
   }
 
   useEffect(() => {
@@ -78,23 +83,51 @@ export default function ConfiguracoesPage() {
         key: nextKey(),
         name: "",
         daily_value: "0",
-        color: nextFreeColor(prev.map((s) => s.color)),
+        color: nextFreeColor([...prev.map((s) => s.color), ...archived.map((s) => s.color)]),
       },
     ]);
     setSaved(false);
   }
 
-  async function removeService(item: EditableService) {
+  /** Tira o serviço das opções de marcar. O histórico continua guardado. */
+  async function stopUsing(item: EditableService) {
+    // Serviço novo, ainda não salvo: só some da lista.
+    if (!item.id) {
+      setServices((prev) => prev.filter((s) => s.key !== item.key));
+      return;
+    }
     const confirmar = window.confirm(
-      `Remover "${item.name || "este serviço"}"? Os dias marcados desse serviço também serão apagados.`
+      `Parar de usar "${item.name}"? Ele não aparecerá mais para marcar, mas os dias já marcados continuam guardados nos meses anteriores. Você pode voltar a usar quando quiser.`
     );
     if (!confirmar) return;
     try {
-      if (item.id) await deleteService(item.id);
+      await setServiceActive(item.id, false);
       setServices((prev) => prev.filter((s) => s.key !== item.key));
+      setArchived((prev) => [
+        ...prev,
+        {
+          id: item.id!,
+          name: item.name,
+          daily_value: parseFloat(item.daily_value.replace(",", ".")) || 0,
+          color: item.color,
+          active: false,
+          created_at: "",
+        },
+      ]);
     } catch (err) {
       console.error(err);
-      alert("Não foi possível remover. Tente novamente.");
+      alert("Não foi possível alterar. Tente novamente.");
+    }
+  }
+
+  async function reactivate(svc: Service) {
+    try {
+      await setServiceActive(svc.id, true);
+      setArchived((prev) => prev.filter((s) => s.id !== svc.id));
+      setServices((prev) => [...prev, toEditable({ ...svc, active: true })]);
+    } catch (err) {
+      console.error(err);
+      alert("Não foi possível alterar. Tente novamente.");
     }
   }
 
@@ -203,13 +236,14 @@ export default function ConfiguracoesPage() {
 
                   <button
                     type="button"
-                    onClick={() => removeService(s)}
-                    className="mt-4 flex min-h-11 items-center gap-2 text-base font-bold text-[#9b2c1f]"
+                    onClick={() => stopUsing(s)}
+                    className="mt-4 flex min-h-11 items-center gap-2 text-base font-bold text-muted"
                   >
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                      <rect x="3" y="4" width="18" height="5" rx="1.5" />
+                      <path d="M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4" />
                     </svg>
-                    Remover serviço
+                    {s.id ? "Parar de usar este serviço" : "Descartar"}
                   </button>
                 </div>
               );
@@ -259,6 +293,31 @@ export default function ConfiguracoesPage() {
               </svg>
               Alterações salvas
             </p>
+          )}
+
+          {archived.length > 0 && (
+            <section className="mt-4 flex flex-col gap-3">
+              <h2 className="font-serif text-[1.5rem] font-semibold">Serviços que não são mais usados</h2>
+              <p className="text-base text-muted">
+                Os dias já marcados continuam no histórico dos meses anteriores.
+              </p>
+              {archived.map((svc) => (
+                <div
+                  key={svc.id}
+                  className="flex items-center gap-3 rounded-[18px] border border-border bg-surface p-4"
+                >
+                  <ServiceChip name={svc.name} color={svc.color} size="lg" />
+                  <span className="flex-1 text-[1.125rem] font-bold">{svc.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => reactivate(svc)}
+                    className="min-h-11 rounded-xl border-2 border-foreground px-3.5 text-base font-bold active:bg-tint"
+                  >
+                    Voltar a usar
+                  </button>
+                </div>
+              ))}
+            </section>
           )}
         </>
       )}

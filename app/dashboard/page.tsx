@@ -11,6 +11,7 @@ import {
   getServices,
   getMonthEntries,
   getSettings,
+  servicesForMonth,
 } from "@/lib/queries";
 import { formatBRL, monthLabel, plural } from "@/lib/format";
 
@@ -49,7 +50,8 @@ export default function DashboardPage() {
     load();
   }, [load]);
 
-  const perService = services.map((s) => {
+  // Serviços que não são mais usados entram só nos meses em que têm dias.
+  const perService = servicesForMonth(services, entries).map((s) => {
     const dias = entries.filter((e) => e.service_id === s.id).length;
     const subtotal = dias * Number(s.daily_value);
     return { service: s, dias, subtotal };
